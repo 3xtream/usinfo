@@ -3,293 +3,613 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Suku Bunga Fed & Inflasi AS</title>
+<title>Dashboard Ekonomi AS & Indonesia</title>
 <style>
+  :root {
+    --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --soft: #f8fafc;
+    --pos: #047857; --pos-bg: #ecfdf5; --neg: #b91c1c; --neg-bg: #fef2f2;
+    --warn: #b45309; --warn-bg: #fffbeb; --blue: #1d4ed8; --blue-bg: #eff6ff;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: linear-gradient(135deg, #0f172a, #1e293b);
+    background: linear-gradient(135deg, #0b1220, #17233a);
+    background-attachment: fixed;
     min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+    color: var(--ink);
+    padding: 16px;
+    line-height: 1.45;
   }
-  .card {
-    background: #fff;
-    border-radius: 20px;
-    padding: 32px 28px;
-    width: 100%;
-    max-width: 400px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.35);
-  }
-  .section { text-align: center; }
-  .section + .section {
-    margin-top: 24px;
-    padding-top: 24px;
-    border-top: 1px solid #e2e8f0;
-  }
-  .label {
-    font-size: 12px;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-    color: #64748b;
-    font-weight: 600;
-    margin-bottom: 8px;
-  }
-  .value { font-size: 44px; font-weight: 800; color: #0f172a; line-height: 1.1; }
-  .value.small { font-size: 36px; }
-  .value.loading { color: #cbd5e1; font-size: 20px; font-weight: 600; }
-  .value.error { color: #ef4444; font-size: 16px; font-weight: 600; }
-  .value.pos { color: #059669; }
-  .value.neg { color: #dc2626; }
-  .meta { margin-top: 8px; font-size: 13px; color: #94a3b8; word-break: break-word; }
-  .badge {
-    display: inline-block;
-    margin-top: 12px;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: #ecfdf5;
-    color: #059669;
-    font-size: 11px;
-    font-weight: 600;
-  }
-  .badge.pos { background: #ecfdf5; color: #059669; }
-  .badge.neg { background: #fef2f2; color: #dc2626; }
-  .next {
-    margin-top: 14px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: #f1f5f9;
-    font-size: 12px;
-    color: #475569;
-    line-height: 1.5;
-  }
-  .next b { color: #0f172a; }
-  .next .cd { display: block; margin-top: 2px; color: #2563eb; font-weight: 600; }
-  .refresh { margin-top: 20px; font-size: 11px; color: #94a3b8; text-align: center; }
-  .foot { margin-top: 6px; font-size: 10px; color: #cbd5e1; text-align: center; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  /* Header */
+  .top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+         justify-content: space-between; margin-bottom: 14px; color: #e2e8f0; }
+  .top h1 { font-size: 20px; font-weight: 700; }
+  .status { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #cbd5e1; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; }
+  .dot.off { background: #f59e0b; }
+  .btn { background: #1e40af; color: #fff; border: 0; border-radius: 8px;
+         padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  .btn:hover { background: #2563eb; }
+
+  /* Cards */
+  .card { background: #fff; border-radius: 16px; padding: 18px;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
+  @media (min-width: 760px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+  h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.8px; text-transform: uppercase;
+             color: var(--muted); font-weight: 600; }
+
+  /* Ringkasan suku bunga riil */
+  .sum .big { font-size: 42px; font-weight: 800; line-height: 1.1; margin: 6px 0; }
+  .pos { color: var(--pos); } .neg { color: var(--neg); } .warn { color: var(--warn); }
+  .verdict { display: inline-block; padding: 4px 12px; border-radius: 999px;
+             font-size: 13px; font-weight: 700; }
+  .verdict.pos { background: var(--pos-bg); } .verdict.neg { background: var(--neg-bg); }
+  .formula { margin-top: 8px; font-size: 13px; color: var(--muted); }
+
+  /* Baris metrik */
+  .metric { display: flex; justify-content: space-between; align-items: flex-start;
+            gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .metric:first-of-type { border-top: 0; }
+  .m-label { font-size: 14px; font-weight: 600; }
+  .m-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .m-right { text-align: right; flex-shrink: 0; }
+  .m-val { font-size: 28px; font-weight: 800; line-height: 1.1; }
+  .m-val.err { font-size: 15px; color: var(--neg); }
+  .m-val.loading { font-size: 15px; color: #94a3b8; font-weight: 600; }
+  .chips { margin-top: 4px; display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 999px;
+          font-size: 11px; font-weight: 700; }
+  .chip.live { background: var(--pos-bg); color: var(--pos); }
+  .chip.manual { background: #f1f5f9; color: #475569; }
+  .chip.stale { background: var(--warn-bg); color: var(--warn); }
+  .chip.err { background: var(--neg-bg); color: var(--neg); }
+  .chip.new { background: var(--blue-bg); color: var(--blue); }
+  .alert { margin-top: 4px; font-size: 12px; color: var(--warn); font-weight: 600; }
+
+  /* Agenda */
+  .agenda-title { margin: 14px 0 8px; }
+  .event { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-top: 8px;
+           background: var(--soft); }
+  .ev-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ev-title { font-size: 14px; font-weight: 700; }
+  .pill { background: var(--blue-bg); color: var(--blue); font-size: 12px; font-weight: 700;
+          padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .pill.soon { background: var(--warn-bg); color: var(--warn); }
+  .ev-date { font-size: 13px; margin-top: 6px; }
+  .ev-date span { display: block; color: var(--muted); }
+  .ev-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .exp { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; }
+  .exp b { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+  .exp ul { margin: 4px 0 0 18px; font-size: 13px; }
+  .exp li { margin-top: 2px; }
+  .exp .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .empty { font-size: 13px; color: var(--muted); padding: 8px 0; }
+
+  details { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  summary { cursor: pointer; font-size: 14px; font-weight: 700; }
+  summary small { font-weight: 500; color: var(--muted); font-size: 12px; margin-left: 6px; }
+  details ul { margin: 8px 0 0 18px; font-size: 13px; }
+  details li { margin-top: 3px; }
+  details .meta { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .foot { margin-top: 14px; font-size: 12px; color: #94a3b8; text-align: center; padding: 0 8px; }
+  .foot b { color: #cbd5e1; }
 </style>
 </head>
 <body>
-  <div class="card">
-    <div class="section">
-      <div class="label">Effective Federal Funds Rate</div>
-      <div class="value loading" id="rate">Memuat…</div>
-      <div class="meta" id="rateDate">&nbsp;</div>
-      <div class="badge" id="rateBadge" style="display:none">● Data terbaru</div>
-      <div class="next" id="nextFomc">&nbsp;</div>
+<div class="wrap">
+
+  <header class="top">
+    <h1>Dashboard Ekonomi AS &amp; Indonesia</h1>
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="updated">Memuat…</span>
+      <button class="btn" id="btnRefresh" type="button">Perbarui</button>
+    </div>
+  </header>
+
+  <!-- Ringkasan -->
+  <section class="grid2">
+    <div class="card sum">
+      <div class="eyebrow">Suku bunga riil AS</div>
+      <div class="big" id="realUs">…</div>
+      <span class="verdict" id="verdictUs" style="display:none"></span>
+      <div class="formula" id="formulaUs">&nbsp;</div>
+    </div>
+    <div class="card sum">
+      <div class="eyebrow">Suku bunga riil Indonesia</div>
+      <div class="big" id="realId">…</div>
+      <span class="verdict" id="verdictId" style="display:none"></span>
+      <div class="formula" id="formulaId">&nbsp;</div>
+    </div>
+  </section>
+
+  <!-- Dua kolom -->
+  <section class="grid2">
+    <div class="card">
+      <h2>🇺🇸 Amerika Serikat</h2>
+
+      <div class="metric">
+        <div>
+          <div class="m-label">Suku bunga Fed (EFFR)</div>
+          <div class="m-sub" id="effr-sub">&nbsp;</div>
+        </div>
+        <div class="m-right">
+          <div class="m-val loading" id="effr-val">Memuat…</div>
+          <div class="chips" id="effr-chips"></div>
+        </div>
+      </div>
+
+      <div class="metric">
+        <div>
+          <div class="m-label">Inflasi CPI (YoY)</div>
+          <div class="m-sub" id="cpi-sub">&nbsp;</div>
+        </div>
+        <div class="m-right">
+          <div class="m-val loading" id="cpi-val">Memuat…</div>
+          <div class="chips" id="cpi-chips"></div>
+        </div>
+      </div>
+
+      <div class="eyebrow agenda-title">Agenda berikutnya</div>
+      <div id="agendaUs"></div>
     </div>
 
-    <div class="section">
-      <div class="label">Inflasi AS (CPI YoY)</div>
-      <div class="value small loading" id="cpi">Memuat…</div>
-      <div class="meta" id="cpiDate">&nbsp;</div>
-      <div class="badge" id="cpiBadge" style="display:none">● Data BLS</div>
-      <div class="next" id="nextCpi">&nbsp;</div>
-    </div>
+    <div class="card">
+      <h2>🇮🇩 Indonesia</h2>
 
-    <div class="section">
-      <div class="label">Suku Bunga Riil</div>
-      <div class="value small loading" id="real">Memuat…</div>
-      <div class="meta" id="realMeta">&nbsp;</div>
-      <div class="badge" id="realBadge" style="display:none"></div>
-    </div>
+      <div class="metric">
+        <div>
+          <div class="m-label">BI-Rate</div>
+          <div class="m-sub" id="bi-sub">&nbsp;</div>
+          <div class="alert" id="bi-alert"></div>
+        </div>
+        <div class="m-right">
+          <div class="m-val loading" id="bi-val">…</div>
+          <div class="chips" id="bi-chips"></div>
+        </div>
+      </div>
 
-    <div class="refresh" id="refresh">&nbsp;</div>
-    <div class="foot">Jadwal dari federalreserve.gov &amp; bls.gov, dapat berubah</div>
-  </div>
+      <div class="metric">
+        <div>
+          <div class="m-label">Inflasi IHK (YoY)</div>
+          <div class="m-sub" id="idcpi-sub">&nbsp;</div>
+          <div class="alert" id="idcpi-alert"></div>
+        </div>
+        <div class="m-right">
+          <div class="m-val loading" id="idcpi-val">…</div>
+          <div class="chips" id="idcpi-chips"></div>
+        </div>
+      </div>
+
+      <div class="metric">
+        <div>
+          <div class="m-label">Kurs USD/IDR</div>
+          <div class="m-sub" id="fx-sub">&nbsp;</div>
+        </div>
+        <div class="m-right">
+          <div class="m-val loading" id="fx-val">Memuat…</div>
+          <div class="chips" id="fx-chips"></div>
+        </div>
+      </div>
+
+      <div class="eyebrow agenda-title">Agenda berikutnya</div>
+      <div id="agendaId"></div>
+
+      <details id="outlook"><summary>Proyeksi resmi Bank Indonesia</summary></details>
+    </div>
+  </section>
+
+  <div class="foot" id="foot">&nbsp;</div>
+</div>
 
 <script>
-  /* ====== KONFIGURASI ======
-     Isi dengan URL /exec dari deployment Apps Script (hanya perlu jika
-     HTML ini di-host di luar Apps Script, mis. GitHub Pages). */
-  const CPI_PROXY = 'https://script.google.com/macros/s/AKfycbztHLfPnLlp4HLsts_9hrwJ9abwJ5jnDrRlu-2iAtMokFkSh_-y7pR6ChbAaJ8aHyfl/exec';
+/* ============================================================
+   KONFIGURASI
+   ============================================================ */
+// URL /exec Apps Script (proxy CPI BLS). Hanya perlu jika HTML ini di-host
+// di luar Apps Script, mis. GitHub Pages. Di dalam Apps Script dipakai getCPI().
+const CPI_PROXY = 'GANTI_DENGAN_URL_EXEC_ANDA';
 
-  const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli',
-                 'Agustus','September','Oktober','November','Desember'];
+// File data manual (BI-Rate, inflasi Indonesia, jadwal, ekspektasi, proyeksi BI).
+// Letakkan data.json di folder yang sama. Halaman memuatnya ulang setiap pembaruan,
+// jadi cukup edit data.json tanpa menyentuh HTML ini. Jika file tidak ditemukan,
+// dipakai data bawaan di bawah. Di Apps Script, isi dengan URL raw GitHub.
+const DATA_URL = 'data.json';
 
-  /* ====== JADWAL (perbarui manual bila perlu) ======
-     FOMC: keputusan suku bunga diumumkan hari ke-2 pukul 14:00 ET.
-     Jadwal 2027 masih tentatif; pertemuan 26–27 Okt 2027 tanpa keputusan suku bunga. */
-  const FOMC_SCHEDULE = [
-    { at: '2026-12-09T14:00:00-05:00', note: 'Rapat 8–9 Des 2026, disertai proyeksi ekonomi' },
-    { at: '2027-01-27T14:00:00-05:00', note: 'Rapat 26–27 Jan 2027' },
-    { at: '2027-03-17T14:00:00-04:00', note: 'Rapat 16–17 Mar 2027, disertai proyeksi ekonomi' },
-    { at: '2027-04-28T14:00:00-04:00', note: 'Rapat 27–28 Apr 2027' },
-    { at: '2027-06-09T14:00:00-04:00', note: 'Rapat 8–9 Jun 2027, disertai proyeksi ekonomi' },
-    { at: '2027-07-28T14:00:00-04:00', note: 'Rapat 27–28 Jul 2027' },
-    { at: '2027-09-15T14:00:00-04:00', note: 'Rapat 14–15 Sep 2027, disertai proyeksi ekonomi' },
-    { at: '2027-12-08T14:00:00-05:00', note: 'Rapat 7–8 Des 2027, disertai proyeksi ekonomi' },
-    { at: '2028-01-26T14:00:00-05:00', note: 'Rapat 25–26 Jan 2028' }
-  ];
+const REFRESH_NORMAL_MS = 10 * 60 * 1000;  // pembaruan biasa: tiap 10 menit
+const REFRESH_EVENT_MS  = 2 * 60 * 1000;   // dekat jam rilis/keputusan: tiap 2 menit
+const EVENT_WINDOW_MS   = 6 * 60 * 60 * 1000;
+const MIN_GAP_MS        = 60 * 1000;       // jangan memuat ulang lebih sering dari ini
 
-  /* CPI: rilis pukul 08:30 ET. */
-  const CPI_SCHEDULE = [
-    { at: '2026-12-10T08:30:00-05:00', note: 'CPI November 2026' },
-    { at: '2027-01-13T08:30:00-05:00', note: 'CPI Desember 2026' },
-    { at: '2027-02-11T08:30:00-05:00', note: 'CPI Januari 2027' },
-    { at: '2027-03-10T08:30:00-05:00', note: 'CPI Februari 2027' }
-  ];
+const DEFAULT_DATA = {"updated": "2026-12-05", "indonesia": {"biRate": {"value": 6.0, "asOf": "RDG 18 Nov 2026", "asOfDate": "2026-11-18"}, "inflation": {"value": 3.01, "period": "2026-11", "label": "November 2026", "source": "BPS, rilis 1 Des 2026"}, "target": {"mid": 2.5, "tol": 1}}, "fomc": [{"at": "2026-12-09T14:00:00-05:00", "note": "Rapat 8–9 Des 2026, disertai proyeksi ekonomi"}, {"at": "2027-01-27T14:00:00-05:00", "note": "Rapat 26–27 Jan 2027"}, {"at": "2027-03-17T14:00:00-04:00", "note": "Rapat 16–17 Mar 2027, disertai proyeksi ekonomi"}, {"at": "2027-04-28T14:00:00-04:00", "note": "Rapat 27–28 Apr 2027"}, {"at": "2027-06-09T14:00:00-04:00", "note": "Rapat 8–9 Jun 2027, disertai proyeksi ekonomi"}, {"at": "2027-07-28T14:00:00-04:00", "note": "Rapat 27–28 Jul 2027"}, {"at": "2027-09-15T14:00:00-04:00", "note": "Rapat 14–15 Sep 2027, disertai proyeksi ekonomi"}, {"at": "2027-12-08T14:00:00-05:00", "note": "Rapat 7–8 Des 2027, disertai proyeksi ekonomi"}, {"at": "2028-01-26T14:00:00-05:00", "note": "Rapat 25–26 Jan 2028"}], "cpiUs": [{"at": "2026-12-10T08:30:00-05:00", "note": "CPI November 2026"}, {"at": "2027-01-13T08:30:00-05:00", "note": "CPI Desember 2026"}, {"at": "2027-02-11T08:30:00-05:00", "note": "CPI Januari 2027"}, {"at": "2027-03-10T08:30:00-05:00", "note": "CPI Februari 2027"}], "rdg": [{"at": "2026-12-16T00:00:00+07:00", "dateOnly": true, "note": "RDG 15–16 Des 2026"}], "expectations": {"2026-12-09T14:00:00-05:00": {"asOf": "akhir Nov 2026", "lines": ["Pasar: sekitar 94% menaikkan 25 bps (target 3,75–4,00% menjadi 4,00–4,25%)", "Citi: tahan setelah Desember, penurunan baru Juni 2027"], "src": "Kalshi, Citi"}, "2026-12-10T08:30:00-05:00": {"asOf": "20 Nov 2026", "lines": ["Headline: sekitar 0,0% MoM, 3,9% YoY", "Inti (core): sekitar 0,3% MoM, 3,0% YoY"], "src": "Continuum Economics (satu lembaga, bukan konsensus)"}, "2026-12-16T00:00:00+07:00": {"asOf": "Nov 2026", "lines": ["BI (resmi): kebijakan diarahkan menstabilkan rupiah agar inflasi tetap dalam sasaran 2,5±1%", "Gubernur BI tidak menutup kenaikan lanjutan, tergantung data", "Ekonom terbelah: Bank Danamon naik 25 bps ke 6,25%, sebagian tahan di 6,00%"], "src": "siaran pers BI, Bisnis.com, Kontan, Fortune Indonesia"}}, "biOutlook": {"asOf": "RDG 17–18 Nov 2026", "src": "Siaran pers BI No.28/254/DKom, 18 Nov 2026", "items": ["Inflasi 2026–2027: sasaran 2,5±1% (1,5–3,5%)", "Pertumbuhan ekonomi 2026: 4,9–5,7% (triwulan III: 5,47% YoY)", "Pertumbuhan kredit 2026: 8–12% (Oktober: 13,21% YoY)", "Rupiah: diprakirakan stabil (Rp18.245/USD pada 17 Nov 2026)", "Global 2026: pertumbuhan sekitar 3,1%, inflasi sekitar 4,6%, kenaikan Fed Funds Rate diprakirakan berlanjut"]}};
 
-  function renderNext(elId, schedule, title, emptyText) {
-    const el = document.getElementById(elId);
-    const now = Date.now();
-    const next = schedule.find(s => new Date(s.at).getTime() > now);
-    if (!next) {
-      el.innerHTML = '<b>' + title + '</b><br>' + emptyText;
-      return;
+/* ============================================================
+   STATE & UTIL
+   ============================================================ */
+let DATA = DEFAULT_DATA;
+const S = {
+  effr: null, effrDate: null, tgtFrom: null, tgtTo: null, effrErr: null,
+  cpi: null, cpiLabel: null, cpiNote: '', cpiErr: null,
+  fx: null, fxDate: null, fxErr: null,
+  dataSrc: 'embedded', lastOk: null, lastTry: 0, loading: false,
+  seen: {}, flags: {}
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (n, d = 2) => n.toFixed(d).replace('.', ',') + '%';
+const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli',
+               'Agustus','September','Oktober','November','Desember'];
+
+// Tandai "Baru" jika nilai berubah sejak pembaruan sebelumnya pada sesi ini.
+function track(key, value) {
+  if (S.seen[key] !== undefined && S.seen[key] !== value) S.flags[key] = true;
+  S.seen[key] = value;
+}
+
+/* ============================================================
+   PENGAMBILAN DATA LIVE
+   ============================================================ */
+async function getJson(url, opts) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const res = await fetch(url, Object.assign({ signal: ctl.signal }, opts || {}));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally { clearTimeout(t); }
+}
+
+async function loadManual() {
+  try {
+    const sep = DATA_URL.includes('?') ? '&' : '?';
+    const j = await getJson(DATA_URL + sep + 't=' + Date.now(), { cache: 'no-store' });
+    if (!j || !j.indonesia || !j.indonesia.biRate || !j.indonesia.inflation) {
+      throw new Error('format data.json tidak sesuai');
     }
-    const t = new Date(next.at);
-    const tgl = t.toLocaleString('id-ID', {
-      timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric',
-      month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
-    }).replace(/\./g, ':');
-    const ms = t.getTime() - now;
-    const hari = Math.floor(ms / 86400000);
-    const jam = Math.floor((ms % 86400000) / 3600000);
-    const cd = hari >= 1 ? hari + ' hari lagi'
-             : jam >= 1 ? jam + ' jam lagi'
-             : 'kurang dari 1 jam lagi';
-    el.innerHTML = '<b>' + title + '</b><br>' + tgl + ' WIB' +
-      '<br>' + next.note + '<span class="cd">' + cd + '</span>';
+    DATA = j; S.dataSrc = 'file';
+  } catch (e) {
+    DATA = DEFAULT_DATA; S.dataSrc = 'embedded';
   }
+}
 
-  function renderSchedules() {
-    renderNext('nextFomc', FOMC_SCHEDULE, 'Keputusan FOMC berikutnya',
-      'Jadwal belum tersedia, cek federalreserve.gov');
-    renderNext('nextCpi', CPI_SCHEDULE, 'Rilis CPI berikutnya',
-      'Jadwal belum tersedia, cek bls.gov/schedule/news_release/cpi.htm');
+async function fetchEffr() {
+  try {
+    const d = await getJson('https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json');
+    const r = d.refRates[0];
+    S.effr = Number(r.percentRate);
+    S.effrDate = r.effectiveDate;
+    S.tgtFrom = r.targetRateFrom != null ? Number(r.targetRateFrom) : null;
+    S.tgtTo = r.targetRateTo != null ? Number(r.targetRateTo) : null;
+    S.effrErr = null;
+    track('effr', S.effr + '|' + S.tgtFrom + '|' + S.tgtTo);
+  } catch (e) { S.effrErr = e.message || String(e); }
+}
+
+function loadCpiJson() {
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    return new Promise((ok, fail) =>
+      google.script.run
+        .withSuccessHandler(s => ok(typeof s === 'string' ? JSON.parse(s) : s))
+        .withFailureHandler(fail)
+        .getCPI());
   }
+  return getJson(CPI_PROXY);
+}
 
-  /* ====== SUKU BUNGA FED (NY Fed) ====== */
-  async function fetchFedRate() {
-    const rateEl = document.getElementById('rate');
-    const dateEl = document.getElementById('rateDate');
-    const badgeEl = document.getElementById('rateBadge');
+async function fetchCpi() {
+  try {
+    const json = await loadCpiJson();
+    if (json.status !== 'REQUEST_SUCCEEDED') {
+      throw new Error((json.message && json.message[0]) || 'Permintaan BLS gagal');
+    }
+    // Hanya M01–M12 (abaikan M13 = rata-rata tahunan), urut terbaru dulu
+    const data = json.Results.series[0].data
+      .filter(d => /^M(0[1-9]|1[0-2])$/.test(d.period))
+      .sort((a, b) => (b.year + b.period).localeCompare(a.year + a.period));
+    const valid = d => d.value && d.value !== '-';
+    const newest = data.find(valid);
+    let latest = null, prev = null;
+    for (const d of data) {               // bulan terbaru yang punya pembanding tahun lalu
+      if (!valid(d)) continue;
+      const p = data.find(x => x.period === d.period && +x.year === +d.year - 1 && valid(x));
+      if (p) { latest = d; prev = p; break; }
+    }
+    if (!latest) throw new Error('Data CPI tidak cukup untuk menghitung YoY');
+    const nama = d => BULAN[parseInt(d.period.slice(1), 10) - 1] + ' ' + d.year;
+    S.cpi = (parseFloat(latest.value) / parseFloat(prev.value) - 1) * 100;
+    S.cpiLabel = nama(latest);
+    S.cpiNote = newest !== latest
+      ? nama(newest) + ' belum bisa dihitung: data tahun lalu kosong' : '';
+    S.cpiErr = null;
+    track('cpi', latest.year + latest.period + '|' + latest.value);
+  } catch (e) { S.cpiErr = (e && e.message) || String(e); }
+}
+
+async function fetchFx() {
+  const fmtDate = s => String(s).slice(0, 10);
+  try {
+    const d = await getJson('https://api.frankfurter.dev/v1/latest?base=USD&symbols=IDR');
+    S.fx = d.rates.IDR; S.fxDate = fmtDate(d.date); S.fxErr = null;
+  } catch (e1) {
     try {
-      const res = await fetch('https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json');
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      const r = data.refRates[0];
-      const val = Number(r.percentRate);
-      rateEl.className = 'value';
-      rateEl.textContent = val.toFixed(2) + '%';
-      dateEl.textContent = 'Berlaku: ' + r.effectiveDate;
-      badgeEl.style.display = 'inline-block';
-      return val;
-    } catch (e) {
-      rateEl.className = 'value error';
-      rateEl.textContent = 'Gagal memuat';
-      dateEl.textContent = e.message;
-      return null;
-    }
+      const d = await getJson('https://open.er-api.com/v6/latest/USD');
+      S.fx = d.rates.IDR;
+      S.fxDate = fmtDate(new Date(d.time_last_update_utc).toISOString());
+      S.fxErr = null;
+    } catch (e2) { S.fxErr = e2.message || String(e2); }
   }
+}
 
-  /* ====== AMBIL JSON CPI ======
-     - Di dalam Apps Script (HtmlService): memakai google.script.run.getCPI()
-     - Di luar Apps Script (GitHub Pages dll): fetch ke CPI_PROXY */
-  function loadCpiJson() {
-    if (typeof google !== 'undefined' && google.script && google.script.run) {
-      return new Promise((ok, fail) =>
-        google.script.run
-          .withSuccessHandler(s => ok(typeof s === 'string' ? JSON.parse(s) : s))
-          .withFailureHandler(fail)
-          .getCPI());
-    }
-    return fetch(CPI_PROXY).then(res => {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
+/* ============================================================
+   PERHITUNGAN
+   ============================================================ */
+function realVerdict(real) {
+  const tipis = Math.abs(real) < 0.5;
+  return real >= 0
+    ? { cls: 'pos', text: 'Positif' + (tipis ? ' tipis' : '') + ' · kebijakan ketat' }
+    : { cls: 'neg', text: 'Negatif' + (tipis ? ' tipis' : '') + ' · kebijakan longgar' };
+}
+
+// Data inflasi BPS periode P dianggap usang setelah rilis periode P+1 (awal bulan P+2).
+function inflationStale(period) {
+  const [y, m] = period.split('-').map(Number);
+  const dueUtc = Date.UTC(y, m + 1, 1) + 4 * 86400000;   // awal bulan P+2, ditambah 4 hari
+  return Date.now() > dueUtc;
+}
+
+// BI-Rate dianggap usang bila sudah ada RDG yang lewat setelah tanggal data.
+function biRateStaleInfo() {
+  const asOf = new Date(DATA.indonesia.biRate.asOfDate + 'T23:59:59+07:00').getTime();
+  const passed = (DATA.rdg || []).filter(ev => {
+    const t = new Date(ev.at).getTime();
+    return t + 86400000 < Date.now() && t > asOf;
+  });
+  return passed.length ? passed[passed.length - 1] : null;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function chips(arr) {
+  return arr.map(c => '<span class="chip ' + c.cls + '">' + esc(c.text) + '</span>').join('');
+}
+
+function setMetric(id, o) {
+  const v = $(id + '-val');
+  v.className = 'm-val' + (o.valCls ? ' ' + o.valCls : '');
+  v.textContent = o.val;
+  $(id + '-sub').textContent = o.sub || '';
+  $(id + '-chips').innerHTML = chips(o.chips || []);
+}
+
+function renderSummary() {
+  // AS
+  const us = $('realUs'), usV = $('verdictUs');
+  if (S.effr !== null && S.cpi !== null) {
+    const real = S.effr - S.cpi, v = realVerdict(real);
+    us.className = 'big ' + v.cls;
+    us.textContent = (real > 0 ? '+' : '') + pct(real);
+    usV.className = 'verdict ' + v.cls; usV.textContent = v.text; usV.style.display = 'inline-block';
+    $('formulaUs').textContent = 'EFFR ' + pct(S.effr) + ' − CPI ' + pct(S.cpi) + ' (' + S.cpiLabel + ')';
+  } else {
+    us.className = 'big'; us.textContent = 'Tidak dapat dihitung';
+    us.style.fontSize = '20px'; usV.style.display = 'none';
+    $('formulaUs').textContent = 'Menunggu data suku bunga dan CPI AS';
+  }
+  if (S.effr !== null && S.cpi !== null) us.style.fontSize = '';
+
+  // Indonesia
+  const bi = DATA.indonesia.biRate.value, inf = DATA.indonesia.inflation.value;
+  const real = bi - inf, v = realVerdict(real);
+  const idEl = $('realId');
+  idEl.className = 'big ' + v.cls;
+  idEl.textContent = (real > 0 ? '+' : '') + pct(real);
+  const idV = $('verdictId');
+  idV.className = 'verdict ' + v.cls; idV.textContent = v.text; idV.style.display = 'inline-block';
+  let f = 'BI-Rate ' + pct(bi) + ' − IHK ' + pct(inf) + ' (' + DATA.indonesia.inflation.label + ')';
+  if (S.effr !== null) {
+    const sp = bi - S.effr;
+    f += ' · BI-Rate ' + (sp >= 0 ? 'di atas' : 'di bawah') + ' Fed Funds ' + pct(Math.abs(sp)) + ' poin';
+  }
+  $('formulaId').textContent = f;
+}
+
+function renderUS() {
+  if (S.effrErr) {
+    setMetric('effr', { val: 'Gagal memuat', valCls: 'err', sub: S.effrErr, chips: [{ cls: 'err', text: 'Gagal' }] });
+  } else if (S.effr !== null) {
+    const target = S.tgtFrom !== null && S.tgtTo !== null
+      ? 'Target ' + pct(S.tgtFrom) + '–' + pct(S.tgtTo) + ' · ' : '';
+    const c = [{ cls: 'live', text: 'Live' }];
+    if (S.flags.effr) c.push({ cls: 'new', text: 'Baru' });
+    setMetric('effr', { val: pct(S.effr), sub: target + 'berlaku ' + S.effrDate, chips: c });
+  }
+  if (S.cpiErr) {
+    setMetric('cpi', { val: 'Gagal memuat', valCls: 'err', sub: S.cpiErr, chips: [{ cls: 'err', text: 'Gagal' }] });
+  } else if (S.cpi !== null) {
+    const c = [{ cls: 'live', text: 'Live · BLS' }];
+    if (S.flags.cpi) c.push({ cls: 'new', text: 'Baru' });
+    setMetric('cpi', { val: pct(S.cpi), sub: S.cpiLabel + (S.cpiNote ? ' · ' + S.cpiNote : ''), chips: c });
+  }
+}
+
+function renderID() {
+  const ind = DATA.indonesia;
+
+  // BI-Rate (manual + deteksi usang)
+  const stale = biRateStaleInfo();
+  setMetric('bi', {
+    val: pct(ind.biRate.value), sub: ind.biRate.asOf,
+    chips: [stale ? { cls: 'stale', text: 'Perlu dicek' } : { cls: 'manual', text: 'Manual' }]
+  });
+  $('bi-alert').textContent = stale
+    ? 'Sudah ada ' + stale.note + ' sejak data ini. Perbarui BI-Rate di data.json.' : '';
+
+  // Inflasi IHK (manual + deteksi usang + sasaran)
+  const lo = ind.target.mid - ind.target.tol, hi = ind.target.mid + ind.target.tol;
+  const inf = ind.inflation.value;
+  const band = inf >= lo && inf <= hi ? 'dalam sasaran' : (inf > hi ? 'di atas sasaran' : 'di bawah sasaran');
+  const iStale = inflationStale(ind.inflation.period);
+  setMetric('idcpi', {
+    val: pct(inf),
+    sub: ind.inflation.label + ' · ' + ind.inflation.source + ' · sasaran BI ' +
+         pct(lo, 1) + '–' + pct(hi, 1) + ': ' + band,
+    chips: [iStale ? { cls: 'stale', text: 'Perlu dicek' } : { cls: 'manual', text: 'Manual' }]
+  });
+  $('idcpi-alert').textContent = iStale
+    ? 'Rilis BPS bulan berikutnya kemungkinan sudah terbit. Perbarui inflasi di data.json.' : '';
+
+  // Kurs
+  if (S.fxErr) {
+    setMetric('fx', { val: 'Gagal', valCls: 'err', sub: S.fxErr, chips: [{ cls: 'err', text: 'Gagal' }] });
+  } else if (S.fx !== null) {
+    setMetric('fx', {
+      val: Math.round(S.fx).toLocaleString('id-ID'),
+      sub: 'Kurs referensi harian (bukan JISDOR) · ' + S.fxDate,
+      chips: [{ cls: 'live', text: 'Live' }]
     });
   }
 
-  /* ====== INFLASI CPI (BLS) ====== */
-  async function fetchCPI() {
-    const cpiEl = document.getElementById('cpi');
-    const dateEl = document.getElementById('cpiDate');
-    const badgeEl = document.getElementById('cpiBadge');
-    try {
-      const json = await loadCpiJson();
-      if (json.status !== 'REQUEST_SUCCEEDED') {
-        throw new Error((json.message && json.message[0]) || 'Permintaan BLS gagal');
-      }
+  // Proyeksi resmi BI
+  const o = DATA.biOutlook;
+  const det = $('outlook');
+  if (o && o.items) {
+    const wasOpen = det.open;
+    det.innerHTML = '<summary>Proyeksi resmi Bank Indonesia<small>per ' + esc(o.asOf) + '</small></summary>' +
+      '<ul>' + o.items.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' +
+      '<div class="meta">Sumber: ' + esc(o.src) + '</div>';
+    det.open = wasOpen;
+    det.style.display = '';
+  } else { det.style.display = 'none'; }
+}
 
-      // Hanya M01–M12 (abaikan M13 = rata-rata tahunan), urut terbaru dulu
-      const data = json.Results.series[0].data
-        .filter(d => /^M(0[1-9]|1[0-2])$/.test(d.period))
-        .sort((a, b) => (b.year + b.period).localeCompare(a.year + a.period));
+/* ----- Agenda ----- */
+function fmtDate(t, tz) {
+  return t.toLocaleDateString('id-ID', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function fmtTime(t, tz) {
+  return t.toLocaleTimeString('id-ID', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':');
+}
+function countdown(ms) {
+  if (ms <= 0) return 'hari ini';
+  const DAY = 86400000, hari = Math.floor(ms / DAY), jam = Math.floor((ms % DAY) / 3600000);
+  if (hari >= 1) return hari + ' hari lagi';
+  if (jam >= 1) return jam + ' jam lagi';
+  return '< 1 jam lagi';
+}
 
-      const valid = d => d.value && d.value !== '-';
-      const newest = data.find(valid);
+function nextEvent(list) {
+  const now = Date.now();
+  return (list || []).find(ev => {
+    const t = new Date(ev.at).getTime();
+    return (ev.dateOnly ? t + 86400000 : t) > now;
+  });
+}
 
-      // Cari bulan terbaru yang punya pembanding tahun lalu
-      let latest = null, prev = null;
-      for (const d of data) {
-        if (!valid(d)) continue;
-        const p = data.find(x => x.period === d.period &&
-          +x.year === +d.year - 1 && valid(x));
-        if (p) { latest = d; prev = p; break; }
-      }
-      if (!latest) throw new Error('Data CPI tidak cukup untuk menghitung YoY');
-
-      const yoy = (parseFloat(latest.value) / parseFloat(prev.value) - 1) * 100;
-      const nama = d => BULAN[parseInt(d.period.slice(1), 10) - 1] + ' ' + d.year;
-
-      cpiEl.className = 'value small';
-      cpiEl.textContent = yoy.toFixed(2) + '%';
-      dateEl.textContent = 'Bulan: ' + nama(latest) +
-        (newest !== latest
-          ? ' (' + nama(newest) + ' belum bisa dihitung: data tahun lalu kosong)'
-          : '');
-      badgeEl.style.display = 'inline-block';
-      return yoy;
-    } catch (e) {
-      cpiEl.className = 'value small error';
-      cpiEl.textContent = 'Gagal memuat';
-      dateEl.textContent = (e && e.message) || String(e);
-      return null;
-    }
+function eventHtml(ev, title, emptyText) {
+  if (!ev) return '<div class="empty"><b>' + esc(title) + '</b><br>' + esc(emptyText) + '</div>';
+  const t = new Date(ev.at), ms = t.getTime() - Date.now();
+  let when;
+  if (ev.dateOnly) {
+    when = esc(fmtDate(t, 'Asia/Jakarta'));
+  } else {
+    const etDate = fmtDate(t, 'America/New_York'), wibDate = fmtDate(t, 'Asia/Jakarta');
+    when = esc(etDate + ' · ' + fmtTime(t, 'America/New_York') + ' ET') +
+           '<span>' + esc(wibDate + ' · ' + fmtTime(t, 'Asia/Jakarta') + ' WIB') + '</span>';
   }
-
-  /* ====== SUKU BUNGA RIIL = Fed Funds − Inflasi CPI YoY ====== */
-  function renderReal(rate, cpi) {
-    const el = document.getElementById('real');
-    const meta = document.getElementById('realMeta');
-    const badge = document.getElementById('realBadge');
-
-    if (rate === null || cpi === null) {
-      el.className = 'value small error';
-      el.textContent = 'Tidak dapat dihitung';
-      meta.textContent = 'Menunggu data suku bunga dan CPI';
-      badge.style.display = 'none';
-      return;
-    }
-
-    const real = rate - cpi;
-    const positive = real >= 0;
-    const cls = positive ? 'pos' : 'neg';
-
-    el.className = 'value small ' + cls;
-    el.textContent = (real > 0 ? '+' : '') + real.toFixed(2) + '%';
-    meta.textContent = rate.toFixed(2) + '% − ' + cpi.toFixed(2) + '%';
-    badge.className = 'badge ' + cls;
-    badge.textContent = positive
-      ? '● Suku bunga riil POSITIF (kebijakan ketat)'
-      : '● Suku bunga riil NEGATIF (kebijakan longgar)';
-    badge.style.display = 'inline-block';
+  const soon = ms < 48 * 3600000;
+  let html = '<div class="event"><div class="ev-head"><span class="ev-title">' + esc(title) +
+    '</span><span class="pill' + (soon ? ' soon' : '') + '">' + esc(countdown(ms)) + '</span></div>' +
+    '<div class="ev-date">' + when + '</div>' +
+    (ev.note ? '<div class="ev-note">' + esc(ev.note) + '</div>' : '');
+  const ex = (DATA.expectations || {})[ev.at];
+  if (ex) {
+    html += '<div class="exp"><b>Ekspektasi</b><ul>' +
+      ex.lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>' +
+      '<div class="meta">Per ' + esc(ex.asOf) + ' · ' + esc(ex.src) + '</div></div>';
   }
+  return html + '</div>';
+}
 
-  /* ====== INISIALISASI & AUTO-REFRESH ====== */
-  async function refreshAll() {
-    renderSchedules();
-    const [rate, cpi] = await Promise.all([fetchFedRate(), fetchCPI()]);
-    renderReal(rate, cpi);
-    document.getElementById('refresh').textContent =
-      'Diperbarui ' + new Date().toLocaleTimeString('id-ID');
-  }
+function renderAgenda() {
+  $('agendaUs').innerHTML =
+    eventHtml(nextEvent(DATA.fomc), 'Keputusan FOMC (Fed)', 'Jadwal belum tersedia, cek federalreserve.gov') +
+    eventHtml(nextEvent(DATA.cpiUs), 'Rilis CPI AS', 'Jadwal belum tersedia, cek bls.gov/schedule/news_release/cpi.htm');
+  $('agendaId').innerHTML =
+    eventHtml(nextEvent(DATA.rdg), 'Keputusan BI-Rate (RDG)', 'Jadwal RDG berikutnya belum dimasukkan, cek bi.go.id/id/publikasi/kalender');
+}
 
-  refreshAll();
-  setInterval(refreshAll, 600000);
+function renderFooter() {
+  const upd = DATA.updated ? ' (diperbarui ' + esc(DATA.updated) + ')' : '';
+  const src = S.dataSrc === 'file'
+    ? 'Data manual dimuat dari <b>data.json</b>' + upd + '.'
+    : 'Data manual memakai <b>data bawaan di halaman</b> (data.json tidak ditemukan atau tidak terbaca).';
+  $('foot').innerHTML =
+    'Live otomatis: suku bunga Fed (NY Fed), CPI AS (BLS), kurs USD/IDR. ' +
+    'BI-Rate, inflasi Indonesia, jadwal, dan ekspektasi bersumber dari data.json.<br>' + src;
+}
+
+function renderStatus() {
+  const el = $('updated'), dot = $('dot');
+  if (S.loading) { el.textContent = 'Memperbarui…'; return; }
+  const anyErr = S.effrErr || S.cpiErr || S.fxErr;
+  dot.className = 'dot' + (anyErr ? ' off' : '');
+  el.textContent = S.lastOk
+    ? 'Diperbarui ' + S.lastOk.toLocaleTimeString('id-ID') + (anyErr ? ' · sebagian gagal' : '')
+    : 'Belum berhasil memuat';
+}
+
+function renderAll() {
+  renderSummary(); renderUS(); renderID(); renderAgenda(); renderFooter(); renderStatus();
+}
+
+/* ============================================================
+   SIKLUS PEMBARUAN OTOMATIS
+   ============================================================ */
+let timer = null;
+
+function nearEvent() {
+  const now = Date.now();
+  const lists = [DATA.fomc, DATA.cpiUs, DATA.rdg];
+  return lists.some(l => (l || []).some(ev => {
+    const t = new Date(ev.at).getTime();
+    return t - now < EVENT_WINDOW_MS && now - t < EVENT_WINDOW_MS;
+  }));
+}
+
+function scheduleNext() {
+  clearTimeout(timer);
+  timer = setTimeout(refresh, nearEvent() ? REFRESH_EVENT_MS : REFRESH_NORMAL_MS);
+}
+
+async function refresh(force) {
+  if (S.loading) return;
+  if (!force && Date.now() - S.lastTry < MIN_GAP_MS) { scheduleNext(); return; }
+  S.loading = true; S.lastTry = Date.now(); renderStatus();
+  await loadManual();
+  await Promise.all([fetchEffr(), fetchCpi(), fetchFx()]);
+  S.loading = false;
+  if (S.effr !== null || S.cpi !== null || S.fx !== null) S.lastOk = new Date();
+  renderAll();
+  scheduleNext();
+}
+
+$('btnRefresh').addEventListener('click', () => refresh(true));
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refresh(false);
+});
+window.addEventListener('online', () => refresh(true));
+setInterval(() => { renderAgenda(); renderID(); }, 30000);   // hitung mundur & deteksi usang
+
+renderAll();
+refresh(true);
 </script>
 </body>
 </html>
